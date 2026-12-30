@@ -27,6 +27,9 @@ def extract_txt_text(content: bytes) -> str:
 
 def extract_information(text: str) -> dict:
     """استخراج اطلاعات کلیدی از متن با Regex"""
+    # حذف کاراکترهای نامرئی جهت‌دهی (BiDi) که در برخی PDFهای فارسی وجود دارند
+    clean_text = re.sub(r"[\u200e\u200f\u202a-\u202e\u2066-\u2069]", "", text)
+
     patterns = {
         "name": r"نام(?:\s*و\s*نام\s*خانوادگی)?\s*[:：]?\s*([^\n\r]+)",
         "student_id": r"شماره\s*دانشجویی\s*[:：]?\s*([0-9۰-۹]+)",
@@ -36,7 +39,7 @@ def extract_information(text: str) -> dict:
 
     information = {}
     for key, pattern in patterns.items():
-        match = re.search(pattern, text)
+        match = re.search(pattern, clean_text)
         if match:
             information[key] = match.group(1).strip()
 
