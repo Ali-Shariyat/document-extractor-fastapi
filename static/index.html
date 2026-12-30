@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>استخراج اطلاعات از اسناد</title>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css"
+    >
+    <style>
+      :root {
+        --bg: #f6f5f1;
+        --surface: #ffffff;
+        --surface-subtle: #faf9f6;
+        --border: #e1ded6;
+        --border-strong: #c8c3b8;
+        --text: #1b2025;
+        --text-muted: #5a616c;
+        --accent: #0f5c54;
+        --accent-hover: #0b4741;
+        --accent-soft: #eaf3f1;
+        --error: #9e2f2f;
+        --error-bg: #fcf2f2;
+        --error-border: #ebcccc;
+        --radius: 14px;
+        --radius-sm: 10px;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        color-scheme: light;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100svh;
+        font-family: "Vazirmatn", system-ui, -apple-system, "Segoe UI", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.65;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding-block: clamp(2rem, 6vh, 4.5rem) 2rem;
+        padding-inline: 1rem;
+      }
+
+      .page {
+        width: min(100%, 40rem);
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+      }
+
+      header {
+        text-align: start;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(1.5rem, 3.2vw, 1.9rem);
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        line-height: 1.3;
+      }
+
+      .subtitle {
+        margin: 0.45rem 0 0;
+        color: var(--text-muted);
+        font-size: 0.96rem;
+      }
+
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: clamp(1.25rem, 3vw, 1.75rem);
+        box-shadow: 0 1px 2px rgba(27, 32, 37, 0.04);
+      }
+
+      form {
+        display: flex;
+        flex-direction: column;
+        gap: 1.15rem;
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+
+      .field-label {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: var(--text);
+      }
+
+      .dropzone {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 0.4rem;
+        min-height: 10.5rem;
+        padding: 1.5rem 1rem;
+        background: var(--surface-subtle);
+        border: 1.5px dashed var(--border-strong);
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+        transition: border-color 160ms ease, background-color 160ms ease;
+      }
+
+      .dropzone:hover,
+      .dropzone.is-dragover {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+      }
+
+      .dropzone:focus-within {
+        outline: 2.5px solid var(--accent);
+        outline-offset: 2px;
+        border-color: var(--accent);
+      }
+
+      .file-input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+      }
+
+      .dropzone-icon {
+        width: 2rem;
+        height: 2rem;
+        color: var(--accent);
+        margin-block-end: 0.15rem;
+      }
+
+      .dropzone-title {
+        font-size: 0.98rem;
+        font-weight: 600;
+        color: var(--text);
+      }
+
+      .dropzone-hint {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+      }
+
+      .file-selected {
+        font-size: 0.88rem;
+        font-weight: 500;
+        color: var(--accent);
+        word-break: break-word;
+      }
+
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+      }
+
+      button {
+        font: inherit;
+        font-size: max(1rem, 0.95rem);
+        min-height: 48px;
+        padding-block: 0.65rem;
+        padding-inline: 1.35rem;
+        border-radius: var(--radius-sm);
+        border: 1px solid transparent;
+        cursor: pointer;
+        transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+      }
+
+      button:focus-visible,
+      a:focus-visible,
+      summary:focus-visible {
+        outline: 2.5px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .btn-primary {
+        flex: 1 1 12rem;
+        background: var(--accent);
+        color: #ffffff;
+        font-weight: 600;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background: var(--accent-hover);
+      }
+
+      .btn-primary:disabled {
+        opacity: 0.65;
+        cursor: wait;
+      }
+
+      .btn-secondary {
+        background: transparent;
+        color: var(--text);
+        border-color: var(--border-strong);
+        font-weight: 500;
+      }
+
+      .btn-secondary:hover {
+        background: var(--surface-subtle);
+      }
+
+      .status-error {
+        margin: 0;
+        padding: 0.8rem 1rem;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--error-border);
+        background: var(--error-bg);
+        color: var(--error);
+        font-size: 0.92rem;
+      }
+
+      .results {
+        display: flex;
+        flex-direction: column;
+        gap: 1.15rem;
+      }
+
+      .results-header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+        border-block-end: 1px solid var(--border);
+        padding-block-end: 0.75rem;
+      }
+
+      .results-title {
+        margin: 0;
+        font-size: 1.05rem;
+        font-weight: 700;
+      }
+
+      .results-file {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        direction: ltr;
+        unicode-bidi: plaintext;
+      }
+
+      dl.extracted-list {
+        margin: 0;
+        display: grid;
+        grid-template-columns: minmax(8rem, max-content) 1fr;
+        column-gap: 1.25rem;
+        row-gap: 0;
+      }
+
+      .extracted-row {
+        display: contents;
+      }
+
+      dt,
+      dd {
+        margin: 0;
+        padding-block: 0.65rem;
+        border-block-end: 1px solid var(--border);
+      }
+
+      dt {
+        font-size: 0.9rem;
+        color: var(--text-muted);
+        font-weight: 500;
+      }
+
+      dd {
+        font-size: 0.96rem;
+        font-weight: 600;
+        color: var(--text);
+        word-break: break-word;
+      }
+
+      .extracted-list > :nth-last-child(2),
+      .extracted-list > :last-child {
+        border-block-end: 0;
+      }
+
+      .empty-note {
+        margin: 0;
+        font-size: 0.92rem;
+        color: var(--text-muted);
+        background: var(--surface-subtle);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        padding: 0.85rem 1rem;
+      }
+
+      .results-tools {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+      }
+
+      .copy-feedback {
+        font-size: 0.86rem;
+        color: var(--accent);
+        font-weight: 500;
+      }
+
+      details {
+        border-block-start: 1px solid var(--border);
+        padding-block-start: 0.75rem;
+      }
+
+      summary {
+        cursor: pointer;
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        padding-block: 0.25rem;
+        user-select: none;
+      }
+
+      summary:hover {
+        color: var(--text);
+      }
+
+      pre {
+        margin: 0.65rem 0 0;
+        padding: 0.9rem 1rem;
+        background: var(--surface-subtle);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        font-size: 0.86rem;
+        line-height: 1.7;
+        overflow-x: auto;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      pre.code-json {
+        direction: ltr;
+        text-align: start;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.84rem;
+      }
+
+      footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        font-size: 0.86rem;
+        color: var(--text-muted);
+        padding-inline: 0.25rem;
+      }
+
+      footer a {
+        color: var(--accent);
+        text-decoration: none;
+        font-weight: 500;
+      }
+
+      footer a:hover {
+        text-decoration: underline;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      @media (max-width: 480px) {
+        dl.extracted-list {
+          grid-template-columns: 1fr;
+        }
+
+        dt {
+          border-block-end: 0;
+          padding-block-end: 0.1rem;
+        }
+
+        dd {
+          padding-block-start: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header>
+        <h1>استخراج اطلاعات از اسناد</h1>
+        <p class="subtitle">
+          فایل <code>PDF</code> یا <code>TXT</code> خود را بارگذاری کنید تا نام، شماره دانشجویی، کد ملی و تاریخ استخراج شوند.
+        </p>
+      </header>
+
+      <section class="panel" aria-labelledby="form-heading">
+        <form id="extract-form" action="/extract" method="POST" enctype="multipart/form-data" aria-labelledby="form-heading">
+          <div class="field">
+            <label for="document-file" id="form-heading" class="field-label">انتخاب سند</label>
+            <div class="dropzone" id="dropzone">
+              <input
+                type="file"
+                id="document-file"
+                name="file"
+                class="file-input"
+                accept=".pdf,.txt,application/pdf,text/plain"
+                aria-describedby="file-hint"
+                required
+              >
+              <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="12" y1="18" x2="12" y2="12"></line>
+                <polyline points="9 15 12 12 15 15"></polyline>
+              </svg>
+              <span class="dropzone-title">فایل را اینجا بکشید یا برای انتخاب کلیک کنید</span>
+              <span class="dropzone-hint" id="file-hint">فرمت‌های مجاز: PDF متنی و TXT</span>
+              <span class="file-selected" id="selected-file" hidden></span>
+            </div>
+          </div>
+
+          <p class="status-error" id="error-box" role="alert" hidden></p>
+
+          <div class="actions">
+            <button type="submit" class="btn-primary" id="submit-btn">استخراج اطلاعات</button>
+            <button type="button" class="btn-secondary" id="reset-btn" hidden>پاک کردن</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel results" id="results-panel" aria-live="polite" hidden>
+        <div class="results-header">
+          <h2 class="results-title">اطلاعات استخراج‌شده</h2>
+          <span class="results-file" id="result-filename"></span>
+        </div>
+
+        <dl class="extracted-list" id="extracted-list" hidden></dl>
+        <p class="empty-note" id="empty-note" hidden>
+          الگوی مشخصی (نام، شماره دانشجویی، کد ملی یا تاریخ) در متن این سند پیدا نشد. می‌توانید متن کامل را در بخش زیر بررسی کنید.
+        </p>
+
+        <div class="results-tools">
+          <button type="button" class="btn-secondary" id="copy-btn">کپی خروجی JSON</button>
+          <span class="copy-feedback" id="copy-feedback" role="status" hidden></span>
+        </div>
+
+        <details>
+          <summary>مشاهده متن کامل سند</summary>
+          <pre id="full-text"></pre>
+        </details>
+
+        <details>
+          <summary>مشاهده خروجی خام JSON</summary>
+          <pre class="code-json" id="raw-json"></pre>
+        </details>
+      </section>
+
+      <footer>
+        <span>ساخته‌شده با Python و FastAPI</span>
+        <a href="/docs">مستندات API (Swagger UI)</a>
+      </footer>
+    </main>
+
+    <script>
+      const FIELD_LABELS = {
+        name: "نام و نام خانوادگی",
+        student_id: "شماره دانشجویی",
+        national_id: "کد ملی",
+        date: "تاریخ",
+      };
+
+      const form = document.getElementById("extract-form");
+      const fileInput = document.getElementById("document-file");
+      const dropzone = document.getElementById("dropzone");
+      const selectedFileEl = document.getElementById("selected-file");
+      const submitBtn = document.getElementById("submit-btn");
+      const resetBtn = document.getElementById("reset-btn");
+      const errorBox = document.getElementById("error-box");
+      const resultsPanel = document.getElementById("results-panel");
+      const resultFilename = document.getElementById("result-filename");
+      const extractedList = document.getElementById("extracted-list");
+      const emptyNote = document.getElementById("empty-note");
+      const fullTextEl = document.getElementById("full-text");
+      const rawJsonEl = document.getElementById("raw-json");
+      const copyBtn = document.getElementById("copy-btn");
+      const copyFeedback = document.getElementById("copy-feedback");
+
+      let lastJsonString = "";
+
+      function formatSize(bytes) {
+        if (bytes < 1024) return `${bytes} بایت`;
+        const kb = bytes / 1024;
+        if (kb < 1024) return `${kb.toFixed(1)} کیلوبایت`;
+        return `${(kb / 1024).toFixed(1)} مگابایت`;
+      }
+
+      function showError(message) {
+        errorBox.textContent = message;
+        errorBox.hidden = false;
+      }
+
+      function clearError() {
+        errorBox.hidden = true;
+        errorBox.textContent = "";
+      }
+
+      function updateSelectedFile() {
+        clearError();
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) {
+          selectedFileEl.hidden = true;
+          selectedFileEl.textContent = "";
+          resetBtn.hidden = true;
+          return;
+        }
+        selectedFileEl.textContent = `${file.name} (${formatSize(file.size)})`;
+        selectedFileEl.hidden = false;
+        resetBtn.hidden = false;
+      }
+
+      function renderResults(data) {
+        resultFilename.textContent = data.filename || "";
+        extractedList.innerHTML = "";
+
+        const info = data.extracted_information || {};
+        const entries = Object.entries(info);
+
+        if (entries.length === 0) {
+          extractedList.hidden = true;
+          emptyNote.hidden = false;
+        } else {
+          for (const [key, value] of entries) {
+            const dt = document.createElement("dt");
+            dt.textContent = FIELD_LABELS[key] || key;
+            const dd = document.createElement("dd");
+            dd.textContent = String(value);
+            extractedList.appendChild(dt);
+            extractedList.appendChild(dd);
+          }
+          extractedList.hidden = false;
+          emptyNote.hidden = true;
+        }
+
+        fullTextEl.textContent = data.full_text || "(متنی یافت نشد)";
+        lastJsonString = JSON.stringify(data, null, 2);
+        rawJsonEl.textContent = lastJsonString;
+        copyFeedback.hidden = true;
+        resultsPanel.hidden = false;
+      }
+
+      fileInput.addEventListener("change", updateSelectedFile);
+
+      ["dragenter", "dragover"].forEach((eventName) => {
+        dropzone.addEventListener(eventName, (event) => {
+          event.preventDefault();
+          dropzone.classList.add("is-dragover");
+        });
+      });
+
+      ["dragleave", "drop"].forEach((eventName) => {
+        dropzone.addEventListener(eventName, () => {
+          dropzone.classList.remove("is-dragover");
+        });
+      });
+
+      dropzone.addEventListener("drop", (event) => {
+        event.preventDefault();
+        const files = event.dataTransfer && event.dataTransfer.files;
+        if (files && files.length > 0) {
+          fileInput.files = files;
+          updateSelectedFile();
+        }
+      });
+
+      resetBtn.addEventListener("click", () => {
+        form.reset();
+        updateSelectedFile();
+        resultsPanel.hidden = true;
+        copyFeedback.hidden = true;
+        lastJsonString = "";
+      });
+
+      copyBtn.addEventListener("click", async () => {
+        if (!lastJsonString) return;
+        try {
+          await navigator.clipboard.writeText(lastJsonString);
+          copyFeedback.textContent = "کپی شد.";
+          copyFeedback.hidden = false;
+        } catch {
+          copyFeedback.textContent = "کپی خودکار ناموفق بود؛ از بخش JSON خام استفاده کنید.";
+          copyFeedback.hidden = false;
+        }
+      });
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        clearError();
+
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) {
+          showError("لطفاً ابتدا یک فایل PDF یا TXT انتخاب کنید.");
+          fileInput.focus();
+          return;
+        }
+
+        const formData = new FormData(form);
+        submitBtn.disabled = true;
+        submitBtn.textContent = "در حال پردازش…";
+
+        try {
+          const response = await fetch("/extract", {
+            method: "POST",
+            body: formData,
+          });
+          const data = await response.json();
+
+          if (!response.ok) {
+            showError(data.detail || "خطا در پردازش فایل.");
+            return;
+          }
+
+          renderResults(data);
+        } catch {
+          showError("ارتباط با سرور برقرار نشد. مطمئن شوید سرور در حال اجراست.");
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "استخراج اطلاعات";
+        }
+      });
+    </script>
+  </body>
+</html>

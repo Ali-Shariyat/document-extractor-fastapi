@@ -1,6 +1,9 @@
-from fastapi import FastAPI, UploadFile, File, HTTPException
-import pymupdf
+from pathlib import Path
 import re
+
+import pymupdf
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 
 app = FastAPI(
     title="Document Information Extractor",
@@ -8,15 +11,13 @@ app = FastAPI(
     version="1.0.0",
 )
 
+INDEX_FILE = Path(__file__).parent / "static" / "index.html"
+
 
 def extract_pdf_text(content: bytes) -> str:
     """استخراج متن از فایل PDF"""
-    document = pymupdf.open(stream=content, filetype="pdf")
-    try:
-        text = "\n".join(page.get_text() for page in document)
-    finally:
-        document.close()
-    return text
+    with pymupdf.open(stream=content, filetype="pdf") as document:
+        return "\n".join(page.get_text() for page in document)
 
 
 def extract_txt_text(content: bytes) -> str:
@@ -25,48 +26,26 @@ def extract_txt_text(content: bytes) -> str:
 
 
 def extract_information(text: str) -> dict:
-    """استخراج اطلاعات مشخص از متن با استفاده از عبارت‌های منظم (Regex)"""
+    """استخراج اطلاعات کلیدی از متن با Regex"""
+    patterns = {
+        "name": r"نام(?:\s*و\s*نام\s*خانوادگی)?\s*[:：]?\s*([^\n\r]+)",
+        "student_id": r"شماره\s*دانشجویی\s*[:：]?\s*([0-9۰-۹]+)",
+        "national_id": r"کد\s*ملی\s*[:：]?\s*([0-9۰-۹]{10})",
+        "date": r"تاریخ\s*[:：]?\s*([0-9۰-۹/.-]+)",
+    }
+
     information = {}
-
-    # نام و نام خانوادگی
-    name = re.search(r"نام(?:\s*و\s*نام\s*خانوادگی)?\s*[:：]?\s*([^\n\r]+)", text)
-    if name:
-        information["name"] = name.group(1).strip()
-
-    # شماره دانشجویی
-    student_id = re.search(r"شماره\s*دانشجویی\s*[:：]?\s*([0-9۰-۹]+)", text)
-    if student_id:
-        information["student_id"] = student_id.group(1).strip()
-
-    # کد ملی
-    national_id = re.search(r"کد\s*ملی\s*[:：]?\s*([0-9۰-۹]{10})", text)
-    if national_id:
-        information["national_id"] = national_id.group(1).strip()
-
-    # تاریخ
-    date = re.search(r"تاریخ\s*[:：]?\s*([0-9۰-۹/.-]+)", text)
-    if date:
-        information["date"] = date.group(1).strip()
-
-    # شماره فاکتور (اختیاری)
-    invoice_number = re.search(r"شماره\s*فاکتور\s*[:：]?\s*([0-9۰-۹A-Za-z-]+)", text)
-    if invoice_number:
-        information["invoice_number"] = invoice_number.group(1).strip()
-
-    # مبلغ (اختیاری)
-    amount = re.search(r"مبلغ\s*[:：]?\s*([0-9۰-۹,،.]+\s*(?:ریال|تومان)?)", text)
-    if amount:
-        information["amount"] = amount.group(1).strip()
+    for key, pattern in patterns.items():
+        match = re.search(pattern, text)
+        if match:
+            information[key] = match.group(1).strip()
 
     return information
 
 
 @app.get("/")
 def home():
-    return {
-        "message": "Document Extractor API is running",
-        "docs_url": "/docs",
-    }
+    return FileResponse(INDEX_FILE)
 
 
 @app.post("/extract")
@@ -76,14 +55,14 @@ async def extract_document(file: UploadFile = File(...)):
     if not filename.lower().endswith((".pdf", ".txt")):
         raise HTTPException(
             status_code=400,
-            detail="Only PDF and TXT files are supported",
+            detail="فقط فایل‌های PDF و TXT پشتیبانی می‌شوند.",
         )
 
     content = await file.read()
     if not content:
         raise HTTPException(
             status_code=400,
-            detail="The uploaded file is empty",
+            detail="فایل ارسال‌شده خالی است.",
         )
 
     try:
@@ -94,13 +73,11 @@ async def extract_document(file: UploadFile = File(...)):
     except Exception:
         raise HTTPException(
             status_code=400,
-            detail="Could not read the document",
+            detail="امکان خواندن محتوای این فایل وجود ندارد.",
         )
-
-    information = extract_information(text)
 
     return {
         "filename": filename,
-        "extracted_information": information,
+        "extracted_information": extract_information(text),
         "full_text": text,
     }
