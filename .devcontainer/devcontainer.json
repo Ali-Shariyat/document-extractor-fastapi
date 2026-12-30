@@ -1,0 +1,25 @@
+{
+  "name": "Document Information Extractor (FastAPI)",
+  "image": "mcr.microsoft.com/devcontainers/python:3.11",
+  "postCreateCommand": "pip install --no-cache-dir -r requirements.txt",
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": {
+      "label": "FastAPI Server (add /docs to URL)",
+      "onAutoForward": "openBrowserOnce"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python"
+      ]
+    },
+    "codespaces": {
+      "openFiles": [
+        "README.md",
+        "main.py"
+      ]
+    }
+  }
+}
